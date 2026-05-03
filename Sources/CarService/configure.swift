@@ -4,6 +4,7 @@ import FluentPostgresDriver
 import Leaf
 import Vapor
 import JWT
+import CarServiceAudit
 
 // configures your application
 public func configure(_ app: Application) async throws {
@@ -26,6 +27,11 @@ public func configure(_ app: Application) async throws {
     app.jwt.signers.use(.hs256(key: jwtSecret))
 
     app.views.use(.leaf)
+
+    // setup event bus and register audit subscriber
+    let eventBus = InProcessEventBus()
+    await AuditEventHandler(auditService: ConsoleAuditService()).register(on: eventBus)
+    app.eventBus = eventBus
 
     try await app.autoMigrate()
 

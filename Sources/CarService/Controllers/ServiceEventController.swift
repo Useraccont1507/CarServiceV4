@@ -8,8 +8,18 @@
 import Vapor
 import JWT
 import Foundation
+import CarServiceAudit
 
 struct ServiceEventController: RouteCollection {
+    // MARK: - Properties
+    private let auditService: any PAuditService
+    private let eventBus: any PEventBus
+
+    init(auditService: any PAuditService = ConsoleAuditService(), eventBus: any PEventBus) {
+        self.auditService = auditService
+        self.eventBus = eventBus
+    }
+
     func boot(routes: RoutesBuilder) throws {
         let events = routes.grouped("api", "events")
             .grouped(UserPayload.authenticator(), UserPayload.guardMiddleware())
@@ -52,7 +62,7 @@ struct ServiceEventController: RouteCollection {
         )
         let eventID: UUID
         do {
-            eventID = try await CreateServiceEventCommandHandler.execute(command, repo: writeRepo)
+            eventID = try await CreateServiceEventCommandHandler.execute(command, repo: writeRepo, eventBus: eventBus)
         } catch let error as DomainErrors {
             throw error.toAbort()
         }
@@ -99,7 +109,7 @@ struct ServiceEventController: RouteCollection {
             note: dto.note
         )
         do {
-            try await UpdateServiceEventCommandHandler.execute(command, repo: writeRepo)
+            try await UpdateServiceEventCommandHandler.execute(command, repo: writeRepo, eventBus: eventBus)
         } catch let error as DomainErrors {
             throw error.toAbort()
         }
@@ -117,7 +127,7 @@ struct ServiceEventController: RouteCollection {
         let writeRepo = ServiceRepository(db: req.db)
         let command = DeleteServiceEventCommand(eventID: eventID, userID: payload.sub)
         do {
-            try await DeleteServiceEventCommandHandler.execute(command, repo: writeRepo)
+            try await DeleteServiceEventCommandHandler.execute(command, repo: writeRepo, eventBus: eventBus)
         } catch let error as DomainErrors {
             throw error.toAbort()
         }

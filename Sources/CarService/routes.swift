@@ -3,5 +3,5 @@ import Vapor
 
 func routes(_ app: Application) throws {
     try app.register(collection: AuthController())
-    try app.register(collection: ServiceEventController())
+    try app.register(collection: ServiceEventController(eventBus: app.eventBus))
 }

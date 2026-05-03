@@ -21,9 +21,14 @@ let package = Package(
         .package(url: "https://github.com/vapor/jwt.git", from: "4.0.0"),
     ],
     targets: [
+        .target(
+            name: "CarServiceAudit",
+            swiftSettings: swiftSettings
+        ),
         .executableTarget(
             name: "CarService",
             dependencies: [
+                .target(name: "CarServiceAudit"),
                 .product(name: "Fluent", package: "fluent"),
                 .product(name: "FluentPostgresDriver", package: "fluent-postgres-driver"),
                 .product(name: "Leaf", package: "leaf"),
@@ -38,6 +43,7 @@ let package = Package(
             name: "CarServiceTests",
             dependencies: [
                 .target(name: "CarService"),
+                .target(name: "CarServiceAudit"),
                 .product(name: "VaporTesting", package: "vapor"),
             ],
             swiftSettings: swiftSettings

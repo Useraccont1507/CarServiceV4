@@ -6,10 +6,16 @@
 //
 
 import Foundation
+import CarServiceAudit
 
 struct UpdateServiceEventCommandHandler {
     // MARK: - Methods
-    static func execute(_ command: UpdateServiceEventCommand, repo: PServiceRepository) async throws {
+    static func execute(
+        _ command: UpdateServiceEventCommand,
+        repo: any PServiceRepository,
+        auditService: (any PAuditService)? = nil,
+        eventBus: (any PEventBus)? = nil
+    ) async throws {
         guard let existing = try await repo.findByID(command.eventID, userID: command.userID)
         else { throw DomainErrors.eventNotFound }
 
@@ -32,5 +38,22 @@ struct UpdateServiceEventCommandHandler {
             note: command.note ?? existing.note
         )
         try await repo.update(updated)
+
+        if let audit = auditService {
+            do {
+                try await audit.log(AuditRecord(
+                    userID: command.userID,
+                    action: .updated,
+                    entityID: command.eventID
+                ))
+            } catch {}
+        }
+
+        if let bus = eventBus {
+            await bus.publish(ServiceEventUpdated(
+                eventID: command.eventID,
+                userID: command.userID
+            ))
+        }
     }
 }
